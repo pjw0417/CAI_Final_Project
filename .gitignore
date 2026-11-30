@@ -1,2 +1,4 @@
 mint-pilot-*.out
+mint-controlled-*.out
+results/**/vllm-*.log
 __pycache__/
