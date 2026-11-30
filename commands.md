@@ -1,6 +1,6 @@
-# Commands for the MINT Math Pilot
+# Controlled MINT experiment commands
 
-Run these commands on PACE ICE from the root of this project, where `run_pilot.sbatch` and `pilot_math.py` are located.
+Use the same model, task IDs, temperature, and total token allowance on both passes. Defaults are `openai/gpt-oss-20b`, all tasks in the selected set, temperature 0, and 8,192 generated tokens. The working result location is `results/first_pass_controlled/TASK_SET/`.
 
 ## 1. Check the shared environment and model cache
 
@@ -16,94 +16,84 @@ python -c 'import vllm; print("vLLM", vllm.__version__)'
 ls "$HF_HOME/hub/models--openai--gpt-oss-20b/snapshots"
 ```
 
-The job script sets these environment variables again on the compute node. If the final `ls` fails, check where the shared cache stores this model before submitting the job.
+## 2. Copy scripts to PACE
 
-## 2. Submit a one-problem smoke run
-
-```bash
-sbatch --export=ALL,PILOT_COUNT=1 run_pilot.sbatch
-```
-
-The command prints a Slurm job ID. A successful run creates `results/pilot-JOB_ID.jsonl` and `results/vllm-JOB_ID.log`.
-
-## 3. Check the job and output
+From the local Mac project root. Replace `<PACE_USERNAME>` with your PACE login, `<PACE_PROJECT_PATH>` with the absolute path to the repository on PACE, and `/path/to/CAI_Final_Project` with your local checkout path:
 
 ```bash
-squeue -u "$USER"
-tail -f mint-pilot-JOB_ID.out
+cd "/path/to/CAI_Final_Project"
+rsync -av run_controlled.sbatch controlled_experiments.py mint_scoring.py pilot_math.py analyze.py report_charts.py check_feedback_review.py \
+  "<PACE_USERNAME>@login-ice.pace.gatech.edu:<PACE_PROJECT_PATH>/"
 ```
 
-Replace `JOB_ID` with the ID from `sbatch`. Stop `tail -f` with Ctrl+C. After the job finishes, inspect its first result:
+## 3. First pass
+
+Run on PACE. Each line submits a separate job. Submit each task set only once at a time.
 
 ```bash
-python -m json.tool results/pilot-JOB_ID.jsonl | head -100
+cd "<PACE_PROJECT_PATH>"
+git submodule update --init mint-bench
+sbatch --export=ALL,TASK_SET=math run_controlled.sbatch
+sbatch --export=ALL,TASK_SET=gsm8k run_controlled.sbatch
+sbatch --export=ALL,TASK_SET=theoremqa run_controlled.sbatch
+sbatch --export=ALL,TASK_SET=mmlu run_controlled.sbatch
+sbatch --export=ALL,TASK_SET=hotpotqa run_controlled.sbatch
+sbatch --export=ALL,TASK_SET=humaneval run_controlled.sbatch
+sbatch --export=ALL,TASK_SET=mbpp run_controlled.sbatch
 ```
 
-For a one-problem smoke run, this file contains one JSON object. For a full pilot, it contains one JSON object per line; use the summary command below instead of `json.tool` on the whole file.
+The first pass saves initial responses, generic reviews, and single-call baselines. Informative revisions wait for reviewed feedback. The runner resumes saved calls if interrupted.
 
-## 4. Submit the pilot
+## 4. Copy results to the Mac
 
 ```bash
-sbatch run_pilot.sbatch
+rsync -avz "<PACE_USERNAME>@login-ice.pace.gatech.edu:<PACE_PROJECT_PATH>/results/first_pass_controlled/" \
+  "/path/to/CAI_Final_Project/results/first_pass_controlled/"
 ```
 
-This runs all 100 MINT MATH problems with a 6,144-token ceiling for **each** of the initial and generic-review turns. The batch script serves the model with a 16,384-token context limit. A token ceiling is not guaranteed token use, and a review request includes the first response in its input. To run a smaller check before the full pilot:
+For the current study, the result files already exist locally in this directory. Copy this complete directory to PACE before the second pass so the runner can reuse its saved calls.
+
+## 5. Review feedback locally
+
+Match each cue to the saved initial response by task ID and SHA-256 hash. Check the full task, reference, final response, reasoning, and current MINT score. Use the standard neutral cue for a verified correct response and a specific, answer-free cue for a located error. Keep uncertain cases `reviewed: false`. For `pending_review` audit rows, update the classification and evidence after checking. Do not edit the experiment JSONL files. See the [README team-review checklist](README.md#team-review-one-task-set-per-reviewer).
 
 ```bash
-sbatch --export=ALL,PILOT_COUNT=8 run_pilot.sbatch
+cd "/path/to/CAI_Final_Project"
+python3 check_feedback_review.py --task-set hotpotqa
+python3 check_feedback_review.py
 ```
 
-That includes tasks 5 and 7, which hit the output limit in earlier runs. To override both defaults for one job:
+The first command checks one assigned set and writes `results/first_pass_controlled/hotpotqa/feedback-readiness.md`; substitute any other task-set name. The second writes the combined `results/first_pass_controlled/feedback-readiness.md`. Exit status 1 means issues remain. A zero status checks file consistency and approval; human reviewers must still judge cue accuracy and indirect answer leakage.
+
+## 6. Copy working results and feedback to PACE
 
 ```bash
-sbatch --export=ALL,PILOT_COUNT=30,MAX_TOKENS=4096 run_pilot.sbatch
+rsync -av results/first_pass_controlled/ \
+  "<PACE_USERNAME>@login-ice.pace.gatech.edu:<PACE_PROJECT_PATH>/results/first_pass_controlled/"
 ```
 
-## 5. Summarize a completed pilot
-
-Run these commands from the project root. Your current `results/` folder contains
-files named `max_token_2048_1_task.jsonl`, `max_token_2048_20_tasks.jsonl`,
-`max_token_4096_20_tasks.jsonl`, and `max_token_6144_100_tasks.jsonl`.
-
-To print a report for all four files in the terminal:
+Check the files on PACE before the second pass:
 
 ```bash
-python analyze_pilot.py results/*.jsonl
+cd "<PACE_PROJECT_PATH>"
+python3 check_feedback_review.py
 ```
 
-To save that report as `results/pilot-report.md`:
+## 7. Second pass
+
+Submit the same task-set batch commands from step 3. The runner reuses saved initial calls and appends informative revisions to the three split JSONL files when matching reviewed feedback exists. It does not run a revision for calls with no final response text.
+
+## 8. Reports
+
+After copying the updated results to the Mac using step 4:
 
 ```bash
-python analyze_pilot.py results/*.jsonl --output results/pilot-report.md
+cd "/path/to/CAI_Final_Project"
+for task_set in math gsm8k theoremqa mmlu hotpotqa humaneval mbpp; do
+  python3 analyze.py task "${task_set}"
+done
+python3 analyze.py all
+python3 analyze.py pilot
 ```
 
-To analyze only the 100-task run:
-
-```bash
-python analyze_pilot.py results/max_token_6144_100_tasks.jsonl
-```
-
-New runs from `run_pilot.sbatch` use filenames such as `results/pilot-JOB_ID.jsonl`.
-To analyze one of those, replace `JOB_ID` with the number printed by `sbatch`:
-
-```bash
-python analyze_pilot.py results/pilot-JOB_ID.jsonl
-```
-
-The analyzer extracts answers from `<answer>...</answer>` or the last complete
-`\boxed{...}` in final response text and regrades older files in memory. It does
-not alter the JSONL files. A `null` correctness in the source can mean no
-extractable numeric answer; check `finish_reason` and `content`. A missing
-review means the initial call had no final text. Reasoning text is never scored
-as a final answer.
-
-The report shows counts of correct, incorrect, and unscored responses; token
-median, p95, and maximum; mean call time; answer changes after review; and the
-task IDs that need inspection. Its across-run table is descriptive: runs with
-different task counts or token limits are not a controlled accuracy comparison.
-
-Review the raw records before treating the provisional `correct` field as accuracy.
-
-## Apptainer image
-
-**No Apptainer image build is needed for this pilot.** The job runs vLLM and `pilot_math.py` directly in the shared `CAI_A4` Conda environment. The old `recipe/agent.def`, ASR, TTS, and `agent.sif` are not used. Changes to `pilot_math.py` also do not require an image rebuild.
+Each set gets `report.md` and `accuracy.svg`. The [combined report](results/first_pass_controlled/all-report.md) and chart are in `results/first_pass_controlled/`. The reports include only completed conditions; use paired per-set comparisons for experiment claims. The project applies MINT task success rules to the extracted final chat answer and uses safe arithmetic for TheoremQA.
