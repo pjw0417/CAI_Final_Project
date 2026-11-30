@@ -24,9 +24,9 @@ conda activate /storage/ice1/0/4/lheck6/CS6604_ECE6256/envs/CAI_A4
 PYTHON=/storage/ice1/0/4/lheck6/CS6604_ECE6256/envs/CAI_A4/bin/python
 
 cd "${REPO_ROOT}"
-mkdir -p results
+mkdir -p results/pilot
 PORT=$((20000 + SLURM_JOB_ID % 20000))
-VLLM_LOG="results/vllm-${SLURM_JOB_ID}.log"
+VLLM_LOG="results/pilot/vllm-${SLURM_JOB_ID}.log"
 "${PYTHON}" -m vllm.entrypoints.openai.api_server \
     --model "${LLM_MODEL}" --host 127.0.0.1 --port "${PORT}" \
     --dtype bfloat16 --max-model-len 16384 --gpu-memory-utilization 0.60 --seed 42 \
@@ -48,4 +48,4 @@ curl -fsS "http://127.0.0.1:${PORT}/v1/models" | grep -Fq "${LLM_MODEL}"
     --base-url "http://127.0.0.1:${PORT}/v1" \
     --model "${LLM_MODEL}" --count "${PILOT_COUNT}" \
     --max-tokens "${MAX_TOKENS}" \
-    --output "results/pilot-${SLURM_JOB_ID}.jsonl"
+    --output "results/pilot/pilot-${SLURM_JOB_ID}.jsonl"
