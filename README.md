@@ -55,11 +55,11 @@ For the milestone, use about 20–30 paired MINT math problems and one total all
 - Keep prompts, decoding settings, task IDs, feedback source, and answer extraction rules fixed across paired conditions. Save raw responses and metadata for every call.
 - The first milestone is a feasibility result on a small paired math subset, not a claim about all MINT tasks or models.
 
-## Current implementation: natural-behavior pilot
+## Natural-behavior pilot
 
-`pilot_math.py` loads the first 100 MINT MATH problems by default, sends each to a local vLLM chat endpoint, and then requests a generic review using the initial response. It writes one JSON record per problem with both raw responses, reasoning text when exposed, finish reasons, token usage, runtime, extracted answers, and provisional correctness. It extracts answers from `<answer>...</answer>` or complete `\boxed{...}` expressions in final response text. Existing JSONL files can be rescored with `python pilot_math.py --rescore INPUT.jsonl --output OUTPUT.jsonl`. It does not generate informative feedback or run the three controlled experiments yet.
+`run_pilot.sbatch` runs the first 100 MINT MATH problems by default through `pilot_math.py`. The Python script itself defaults to 20 tasks when run directly. It writes one JSON record per problem with both raw responses, reasoning text when exposed, finish reasons, token usage, runtime, extracted answers, and provisional correctness. It extracts answers from `<answer>...</answer>` or complete `\boxed{...}` expressions in final response text. The pilot uses generic review only.
 
-On PACE ICE, submit `sbatch run_pilot.sbatch` from this repository. The job uses the shared offline cache and the `CAI_A4` environment from the previous assignment, serves `openai/gpt-oss-20b` with a 16,384-token context limit, and writes output under `results/`. Its default output limit is 6,144 tokens per call. To change the pilot size or output limit, submit `sbatch --export=ALL,PILOT_COUNT=30,MAX_TOKENS=4096 run_pilot.sbatch`.
+On PACE ICE, submit `sbatch run_pilot.sbatch` from this repository. The job uses the shared offline cache and the `CAI_A4` environment from the previous assignment, serves `openai/gpt-oss-20b` with a 16,384-token context limit, and writes output under `results/pilot/`. Its default output limit is 6,144 tokens per call. To change the pilot size or output limit, submit `sbatch --export=ALL,PILOT_COUNT=30,MAX_TOKENS=4096 run_pilot.sbatch`.
 
 The pilot's exact numeric scorer is deliberately provisional. A response with no complete tagged or boxed final answer, or a nonnumeric answer, receives `null` correctness for manual review. Before reporting accuracy, audit answer extraction and scoring against the selected MINT tasks. The initial and review calls each have their own `MAX_TOKENS` ceiling, so this pilot is for observing behavior, not a fixed-total-budget comparison.
 
@@ -67,4 +67,125 @@ The pilot's exact numeric scorer is deliberately provisional. A response with no
 
 The pilot should tell us whether the model produces a scorable final answer reliably, how many tokens it actually uses before stopping, and how often the 6,144-token ceiling cuts it off. We will inspect whether a generic review repairs wrong answers, changes correct answers to wrong ones, or simply repeats the first answer. These observations help choose a useful total allowance, task subset, and answer-extraction rule for the controlled experiments. We are **not** expecting the pilot to establish that feedback improves accuracy: it uses no informative external feedback and does not hold total token use equal between one answer and two turns.
 
-See [commands.md](commands.md) for the exact PACE ICE setup, submission, monitoring, and summary commands. No Apptainer build is needed for this pilot.
+The pilot results and report are in `results/pilot/`. Run `python3 analyze.py pilot` to regenerate the report. No Apptainer build is needed.
+
+## Controlled experiments across MINT task sets
+
+`run_controlled.sbatch` accepts `TASK_SET=math`, `gsm8k`, `theoremqa`, `mmlu`, `hotpotqa`, `humaneval`, `mbpp`, or `all`. `TASK_COUNT=0` (the default) means every task in the selected set. Each set writes to `results/first_pass_controlled/TASK_SET/`, so overlapping task IDs stay separate. Examples:
+
+```bash
+sbatch --export=ALL,TASK_SET=math run_controlled.sbatch
+sbatch --export=ALL,TASK_SET=gsm8k run_controlled.sbatch
+sbatch --export=ALL,TASK_SET=all run_controlled.sbatch
+```
+
+The runner saves 75/25, 50/50, and 25/75 initial answers, a generic review of the exact saved 50/50 initial answer, and a full-budget single-answer baseline. The default total allowance is 8,192 generated tokens. It resumes from existing JSONL snapshots, provided the task set, model, temperature, and allowance match. Each task-set folder contains its own `feedback.jsonl` for reviewed external feedback. After the first pass, the runner prints missing feedback hashes. Add rows like:
+
+```json
+{"task_id": 0, "initial_sha256": "SHA256_OF_INITIAL_CONTENT", "reviewed": true, "feedback": "Check the boundary-case count; one case is omitted."}
+```
+
+Feedback must refer to the exact initial response, identify a real error without revealing the reference answer, and be reviewed before setting `reviewed` to `true`. Rerun the same batch command to complete informative revisions. Correct initial answers can receive a neutral reviewed cue. `python3 analyze.py task math` saves `report.md` and `accuracy.svg` in that task-set folder. `python3 analyze.py all` saves `results/first_pass_controlled/all-report.md` and `all-accuracy.svg`. `python3 analyze.py pilot` saves the pilot report. Each separate task-set job generates its own report and chart automatically. After separate jobs finish, run `python3 analyze.py all` once to generate the combined report and chart. `TASK_SET=all` generates the combined files automatically. The job log also prints the per-set tables.
+
+`mint_scoring.py` now follows MINT task success rules after adapting free-form chat replies to a final submitted answer: 5% numeric tolerance or substring matching for general reasoning, MINT option comparison for MMLU, MINT answer-type rules for TheoremQA, and the benchmark tests for HumanEval/MBPP. TheoremQA arithmetic is parsed safely instead of using MINT's Python `eval`; fenced code is extracted before tests. Code tests run in a timed child process with CPU and file-size limits, but this is not a security sandbox; run code tasks only on a trusted compute node. Saved controlled results use this scoring policy. MINT's permissive text matching and our final-answer extraction still require manual review before final accuracy claims. The runner enforces token ceilings and records actual usage; it does not force early-stopping responses to consume the ceiling.
+
+The controlled JSONL files under `results/first_pass_controlled/` were copied from PACE; no model inference runs locally. The milestone pilot remains descriptive: its calls had separate limits and its numeric scorer was provisional.
+
+### First-pass error patterns and feedback rationale
+
+The first-pass review covers 582 unique initial responses with final text across seven task sets. These observations are preliminary and should be cited as error patterns, not final accuracy claims. The per-response record is `results/first_pass_controlled/TASK_SET/feedback-review-audit.jsonl`; `results/first_pass_controlled/feedback-review-summary.md` lists unresolved cases. Human reviewers decide which cues to approve.
+
+| Task set | Main observed issue | Feedback implication |
+| --- | --- | --- |
+| MATH | Short initial budgets cut off some solutions. Several final answers use units, equations, or LaTeX forms that need answer-format review; one root-sum derivation has a located error. | Distinguish incomplete output and answer formatting from a reasoning error. Point to the derivation only when the error is verified. |
+| GSM8K | A few wrong responses misread the timing or sequence in word problems. Other apparent mismatches have ambiguous wording or references. | Identify the mistaken relation between quantities without giving the arithmetic result. Hold ambiguous cases for human review. |
+| TheoremQA | Answer types include booleans, numbers, lists, and option statements; several apparent errors are extraction failures or possible reference inconsistencies. One response interprets a covariance quantity differently from the question. | Verify the reference independently before giving an error cue; use a specific cue only for a located interpretation error. |
+| MMLU | Some answers are given as option text, numbers, or a final “Answer: B” statement and need careful option matching. Some references appear inconsistent with the public question. | Map the response to its option before judging it. Do not tell the model the correct option letter or option text. |
+| HotpotQA | Many calls have no final response text. MINT text matching can reject some yes/no sentences, aliases, and paraphrases. Other wrong responses select the wrong entity, campaign, location, or time. | Resolve semantic equivalence first. For a verified error, cue the mistaken entity link or retrieval step without naming the answer. |
+| HumanEval | Most unique code responses pass the benchmark tests. A small number fail; one clearly stops before the program is complete. | Use public function behavior for cues. Never include hidden test inputs, outputs, or assertions. |
+| MBPP | Several programs fail tests, and some end mid-function or define a different function name. Most test failures still lack a verified error location. | Cue an incomplete program or public interface mismatch when clear; leave unexplained failures pending rather than inventing a bug. |
+
+The feedback files cover 582 unique responses: 468 are currently marked `reviewed: true` and 114 remain `false` pending human decisions. The 200 split calls without final text have no feedback row. Approved status reflects assistant adjudication, not a separate teammate audit. The pending rows include cases that need their cue and classification checked against the current MINT score before the second pass.
+
+The tested model receives the task prompt, its saved answer, and the feedback cue. It does **not** receive the benchmark reference or hidden coding tests from the runner. The feedback author used references and tests to judge responses, so this is reference-guided external feedback and must be described that way in the report. Exact-string leakage checks and a review of the current specific cues found no verbatim reference answers or hidden test cases in the cues; semantic leakage still requires human judgment. The runner rejects a reviewed neutral cue on a response classified as incorrect and rejects reviewed feedback for unresolved audit classifications.
+
+### Team review: one task set per reviewer
+
+Assign one task set to each reviewer. Ask a second reviewer to check disputed answers or cues that might reveal the answer. Work from the repository root. Do not edit the experiment result files.
+
+| Assigned set | Unique responses | Pending human decisions | Check command |
+| --- | ---: | ---: | --- |
+| MATH | 143 | 16 | `python check_feedback_review.py --task-set math` |
+| GSM8K | 50 | 2 | `python check_feedback_review.py --task-set gsm8k` |
+| TheoremQA | 53 | 16 | `python check_feedback_review.py --task-set theoremqa` |
+| MMLU | 120 | 29 | `python check_feedback_review.py --task-set mmlu` |
+| HotpotQA | 20 | 9 | `python check_feedback_review.py --task-set hotpotqa` |
+| HumanEval | 82 | 6 | `python check_feedback_review.py --task-set humaneval` |
+| MBPP | 114 | 36 | `python check_feedback_review.py --task-set mbpp` |
+
+Each reviewer works in `results/first_pass_controlled/TASK_SET/`. Match rows across files using **both** `task_id` and `initial_sha256`; one task can have different responses in different token splits.
+
+1. **Start with `reviewed: false` rows in `feedback.jsonl`.** Find the matching row in `feedback-review-audit.jsonl` and the saved response in `75_25.jsonl`, `50_50.jsonl`, or `25_75.jsonl`. Read the task, reference, final response, and available reasoning. For `pending_review`, check whether the saved MINT score fits the response.
+2. **Decide and edit.** If the response is correct, use the standard neutral cue. If you can locate an error, write one short cue pointing to it without giving the answer. Update the audit classification and evidence. Set `reviewed: true` only when the decision and cue are sound. If you cannot decide, leave it `false` and note why in the audit.
+3. **Check already approved cues.** Read the existing specific cues and confirm that each identifies a real error without revealing the answer or hidden tests. Spot-check neutral cues, especially for MMLU option text, HotpotQA paraphrases, math formatting, and TheoremQA references. Correct any mistakes in both files.
+4. **Check your task set.** Run `python3 check_feedback_review.py --task-set TASK_SET` (for example, `--task-set hotpotqa`). Open `results/first_pass_controlled/TASK_SET/feedback-readiness.md` to see remaining task IDs and hashes. Exit status 1 means pending or invalid rows remain; exit status 0 means file checks pass. The script cannot judge whether a cue is actually useful or indirectly reveals an answer.
+
+After all reviewers finish, run `python3 check_feedback_review.py` for the combined readiness report. It currently shows 468 approved and 114 pending unique responses. Calls with no final response text need no feedback. Copy the reviewed feedback **and** audit files to PACE before the second pass, then run the same check there.
+
+**If `reviewed` is `false`:** the batch job still runs and reuses saved first-pass calls, but skips that response's informative revision. The response stays pending in the readiness report. Once a reviewer resolves it and sets `reviewed: true`, rerun the same batch job to add its revision.
+
+
+### Reusable prompt for reference-guided informative feedback by GPT-6 Sol Light
+
+
+```text
+Review all seven MINT task sets under results/first_pass_controlled/ and replace the
+unreviewed feedback drafts with reference-guided, response-specific drafts.
+Work through every unique (task_id, SHA-256 of exact initial content) in
+75_25.jsonl, 50_50.jsonl, and 25_75.jsonl. Do not sample, infer from a
+score alone, or reuse one cue across different responses without checking it.
+Do not edit any experiment JSONL file.
+
+For each response, read the full problem, reference, final response, and
+available reasoning. Independently classify it as correct, incorrect with a
+located error, incorrect with no located error, unscorable, or reference/
+evaluator issue. Check answer equivalence before labeling an error:
+- Math/GSM8K: fractions, units, percentages, symbolic expressions, and
+  rounding. Recalculate when the reference appears inconsistent.
+- MMLU: map an answer value or explanation to the option text; do not require
+  only a letter.
+- HotpotQA: recognize paraphrases, aliases, yes/no sentences, and entity
+  names; exact string mismatch alone is not an error.
+- TheoremQA: inspect answer types and independently verify suspect numeric
+  references.
+- HumanEval/MBPP: inspect code and test failures. Describe the unmet behavior
+  in the public task specification without revealing test inputs or outputs.
+
+Feedback rules:
+1. For a response independently judged incorrect with a located error, write
+   one short, actionable cue pointing to the particular assumption, step,
+   entity link, operation, or behavior that needs rechecking. Do not state the
+   correct answer, an equivalent value, an option letter, a full solution, or
+   hidden test details. A generic instruction to review is not informative.
+2. For a response independently judged correct, use exactly:
+   "No specific error was identified. Verify your reasoning and final answer."
+3. If the answer is wrong but the error cannot be located, or if scoring or
+   the reference is uncertain, mark it pending human adjudication. Do not
+   disguise it as a study-ready neutral or invent an error.
+4. Skip calls with no final response text. Apply the same rules to every split
+   without mentioning split, token limit, saved grade, or reference in feedback.
+
+Write one row per unique response to each task set's feedback.jsonl with
+task_id, initial_sha256, reviewed=false, and feedback. Put classification,
+brief evidence, and any concern in a separate per-set audit file. Pending
+rows may have a placeholder cue but must remain reviewed=false. Never set
+reviewed=true automatically or overwrite already human-reviewed rows.
+
+Validate every hash against exact saved content, detect duplicate keys, and
+check each cue for answer leakage. Report per set: total unique responses,
+no-final-text calls, correct, specific-error cues, incorrect but unresolved,
+unscorable, reference/evaluator concerns, and neutral cues. List every
+questionable reference and every case still requiring a human decision.
+Do not claim the informative condition is ready while wrong answers remain
+without defensible specific cues or unresolved cases are marked reviewed.
+```
