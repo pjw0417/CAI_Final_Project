@@ -2,6 +2,8 @@
 
 Use the same model, task IDs, temperature, and total token allowance on both passes. Defaults are `openai/gpt-oss-20b`, all tasks in the selected set, temperature 0, and 8,192 generated tokens. The working result location is `results/first_pass_controlled/TASK_SET/`.
 
+Both batch scripts request two H200 GPUs on one node and serve the model with tensor parallel size 2. Record this hardware change when interpreting runs that resume results originally generated on H100.
+
 ## 1. Check the shared environment and model cache
 
 ```bash
@@ -79,9 +81,11 @@ cd "<PACE_PROJECT_PATH>"
 python3 check_feedback_review.py
 ```
 
+Proceed only if this command exits with status 0 and the report shows no pending rows. If it exits with status 1, finish the listed reviews first.
+
 ## 7. Second pass
 
-Submit the same task-set batch commands from step 3. The runner reuses saved initial calls and appends informative revisions to the three split JSONL files when matching reviewed feedback exists. It does not run a revision for calls with no final response text.
+After the readiness check passes, submit the same task-set batch commands from step 3. The runner reuses saved initial calls and appends informative revisions to the three split JSONL files. It does not run a revision for calls with no final response text.
 
 ## 8. Reports
 
