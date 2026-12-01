@@ -4,12 +4,10 @@ This checks file consistency and approval status. Human reviewers must still jud
 
 | Task set | Unique initial responses | Approved | Pending/issues | No-final-text split calls |
 | --- | ---: | ---: | ---: | ---: |
-| hotpotqa | 20 | 19 | 1 | 79 |
+| hotpotqa | 20 | 20 | 0 | 79 |
 
 ## hotpotqa issues
 
-| Task | Hash prefix | Issue |
-| ---: | --- | --- |
-| 35 | `453fe9b29c2a` | not approved (classification: unscorable) |
+No issues found.
 
-**Status: NOT READY**
+**Status: FILE CHECKS PASSED; human audit still required**

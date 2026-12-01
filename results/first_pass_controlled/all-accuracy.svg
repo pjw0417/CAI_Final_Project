@@ -40,23 +40,23 @@
 <rect x="722" y="183" width="132" height="36" fill="rgb(151,209,179)"/>
 <text x="728" y="206" font-family="Arial,sans-serif" font-size="12">59.2% (29/49)</text>
 <text x="24" y="256" font-family="Arial,sans-serif" font-size="14">mmlu</text>
-<rect x="162" y="229" width="132" height="36" fill="#f0f0f0"/>
-<text x="168" y="252" font-family="Arial,sans-serif" font-size="12">pending</text>
-<rect x="302" y="229" width="132" height="36" fill="#f0f0f0"/>
-<text x="308" y="252" font-family="Arial,sans-serif" font-size="12">pending</text>
-<rect x="442" y="229" width="132" height="36" fill="#f0f0f0"/>
-<text x="448" y="252" font-family="Arial,sans-serif" font-size="12">pending</text>
+<rect x="162" y="229" width="132" height="36" fill="rgb(114,194,153)"/>
+<text x="168" y="252" font-family="Arial,sans-serif" font-size="12">83.6% (61/73)</text>
+<rect x="302" y="229" width="132" height="36" fill="rgb(118,196,156)"/>
+<text x="308" y="252" font-family="Arial,sans-serif" font-size="12">80.8% (59/73)</text>
+<rect x="442" y="229" width="132" height="36" fill="rgb(111,193,150)"/>
+<text x="448" y="252" font-family="Arial,sans-serif" font-size="12">85.7% (60/70)</text>
 <rect x="582" y="229" width="132" height="36" fill="rgb(112,194,151)"/>
 <text x="588" y="252" font-family="Arial,sans-serif" font-size="12">84.9% (62/73)</text>
 <rect x="722" y="229" width="132" height="36" fill="rgb(137,203,169)"/>
 <text x="728" y="252" font-family="Arial,sans-serif" font-size="12">68.4% (52/76)</text>
 <text x="24" y="302" font-family="Arial,sans-serif" font-size="14">hotpotqa</text>
-<rect x="162" y="275" width="132" height="36" fill="#f0f0f0"/>
-<text x="168" y="298" font-family="Arial,sans-serif" font-size="12">pending</text>
-<rect x="302" y="275" width="132" height="36" fill="#f0f0f0"/>
-<text x="308" y="298" font-family="Arial,sans-serif" font-size="12">pending</text>
-<rect x="442" y="275" width="132" height="36" fill="#f0f0f0"/>
-<text x="448" y="298" font-family="Arial,sans-serif" font-size="12">pending</text>
+<rect x="162" y="275" width="132" height="36" fill="rgb(192,226,210)"/>
+<text x="168" y="298" font-family="Arial,sans-serif" font-size="12">31.6% (6/19)</text>
+<rect x="302" y="275" width="132" height="36" fill="rgb(183,222,203)"/>
+<text x="308" y="298" font-family="Arial,sans-serif" font-size="12">37.5% (6/16)</text>
+<rect x="442" y="275" width="132" height="36" fill="rgb(180,221,201)"/>
+<text x="448" y="298" font-family="Arial,sans-serif" font-size="12">40.0% (6/15)</text>
 <rect x="582" y="275" width="132" height="36" fill="rgb(165,215,190)"/>
 <text x="588" y="298" font-family="Arial,sans-serif" font-size="12">50.0% (8/16)</text>
 <rect x="722" y="275" width="132" height="36" fill="rgb(212,233,224)"/>

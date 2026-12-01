@@ -12,8 +12,14 @@ Completed conditions only. Missing informative revisions are omitted. Counts use
 | gsm8k | single_full | 48 | 45 | 93.8% |
 | theoremqa | generic_50_50 | 38 | 27 | 71.1% |
 | theoremqa | single_full | 49 | 29 | 59.2% |
+| mmlu | 75_25 | 73 | 61 | 83.6% |
+| mmlu | 50_50 | 73 | 59 | 80.8% |
+| mmlu | 25_75 | 70 | 60 | 85.7% |
 | mmlu | generic_50_50 | 73 | 62 | 84.9% |
 | mmlu | single_full | 76 | 52 | 68.4% |
+| hotpotqa | 75_25 | 19 | 6 | 31.6% |
+| hotpotqa | 50_50 | 16 | 6 | 37.5% |
+| hotpotqa | 25_75 | 15 | 6 | 40.0% |
 | hotpotqa | generic_50_50 | 16 | 8 | 50.0% |
 | hotpotqa | single_full | 43 | 8 | 18.6% |
 | humaneval | generic_50_50 | 42 | 41 | 97.6% |

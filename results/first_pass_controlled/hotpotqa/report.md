@@ -18,9 +18,9 @@ Completed calls only. Unscored answers count as unsuccessful attempts; pending i
 
 | Condition | Tasks | Final correct | Initial correct | Incorrect→correct | Unscored→correct | Correct→incorrect/unscored | Unscored final | Limit hits | Generated tokens | Seconds |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 75_25 | 18 | 6 | 7 | 0 | 0 | 1 | 6 | 1 | 36290 | 111.7 |
-| 50_50 | 15 | 6 | 6 | 0 | 0 | 0 | 4 | 0 | 15796 | 48.4 |
-| 25_75 | 14 | 6 | 6 | 0 | 0 | 0 | 4 | 0 | 11829 | 36.5 |
+| 75_25 | 19 | 6 | 7 | 0 | 0 | 1 | 6 | 1 | 37816 | 116.4 |
+| 50_50 | 16 | 6 | 6 | 0 | 0 | 0 | 4 | 0 | 17428 | 53.4 |
+| 25_75 | 15 | 6 | 6 | 0 | 0 | 0 | 4 | 0 | 13461 | 41.5 |
 | generic_50_50 | 16 | 8 | 6 | 0 | 3 | 1 | 1 | 0 | 20144 | 60.8 |
 | single_full | 43 | 8 | 8 | 0 | 0 | 0 | 28 | 24 | 224830 | 682.2 |
 
@@ -30,9 +30,9 @@ First condition minus second, with 95% paired bootstrap confidence interval (10,
 
 | Comparison | Paired tasks | Difference | 95% CI |
 | --- | ---: | ---: | ---: |
-| 50_50 − generic_50_50 | 15 | -0.133 | [-0.400, +0.133] |
-| 50_50 − single_full | 15 | -0.067 | [-0.200, +0.000] |
-| 75_25 − 50_50 | 15 | -0.067 | [-0.200, +0.000] |
-| 25_75 − 50_50 | 14 | +0.000 | [+0.000, +0.000] |
+| 50_50 − generic_50_50 | 16 | -0.125 | [-0.375, +0.125] |
+| 50_50 − single_full | 16 | -0.062 | [-0.188, +0.000] |
+| 75_25 − 50_50 | 16 | -0.062 | [-0.188, +0.000] |
+| 25_75 − 50_50 | 15 | +0.000 | [+0.000, +0.000] |
 
 Token limits are ceilings; actual generated tokens can differ. Code-task correctness uses saved benchmark-test outcomes.
