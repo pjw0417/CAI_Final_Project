@@ -33,12 +33,12 @@
 {"task_id": 17, "initial_sha256": "cf9ad23d6540701261e242cddfd38bfe91092e33229f1113d1e5bce37c54001a", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 18, "initial_sha256": "0164aa88074406081b2497ffa68e852418940ffc305538421fce2366b89f4a23", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 18, "initial_sha256": "8597d89d244cc805e1ca878dea6d38e03dc96fc64b8fc18d4a2e8a40361114d0", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
-{"task_id": 18, "initial_sha256": "9447fe2570983052e6a7879915e976dbc718336501165f970f04c5c8be9a1861", "reviewed": true, "feedback": "Complete the program before revising its logic; the saved code ends in an unfinished expression or function body."}
+{"task_id": 18, "initial_sha256": "9447fe2570983052e6a7879915e976dbc718336501165f970f04c5c8be9a1861", "reviewed": true, "feedback": "Complete the function so it handles the general power-checking case, not just the special cases."}
 {"task_id": 19, "initial_sha256": "1083585a9173a50556936d9f4fd873afda44fb3a8649190579a4e6cba06b40a4", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 19, "initial_sha256": "f8ad18e31a6989b9e4da9b6bf576262dde546ed4872bfdaaf97ca15032411162", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 20, "initial_sha256": "271a203b75f98127119e5a2836c3e3c486f61a377cf4218f8ebd1cc061e4f05b", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 20, "initial_sha256": "51cd627514d3a8004970a26f5f5b30ac525cdfc50d799da21a946a23e9dfc10e", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
-{"task_id": 21, "initial_sha256": "26e3bf898afef24fb9a509e9e2f814cb592a9d69ad56d380c0fce8ffeab61d3d", "reviewed": false, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
+{"task_id": 21, "initial_sha256": "26e3bf898afef24fb9a509e9e2f814cb592a9d69ad56d380c0fce8ffeab61d3d", "reviewed": true, "feedback": "make sure your vowel replacement preserves the required case transformation for both uppercase and lowercase input vowels."}
 {"task_id": 21, "initial_sha256": "382925e5580f2d316578f65c06e48008bf7723492e16cebee22ddb2797440236", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 22, "initial_sha256": "809d728b1aee5fb5c400a8f7cafd6bdbf38815da43c0f49bd2be3505ea75d37f", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 22, "initial_sha256": "d8a6a1ac270356bb0130cac3159dccd2fb813740cc6a36abc4f782d915394cdc", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
@@ -60,8 +60,8 @@
 {"task_id": 31, "initial_sha256": "689a369f3d527b10803d5d5f6a38b22af4d8fcca4bcf0996bcc7ca3e3edaabae", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 32, "initial_sha256": "0136ff87b932b98e3a7f9770ed4487072565828287345bab4bdb4ba7c5e4a619", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 32, "initial_sha256": "389e872eec5026368e59d9f63c42aca2d133e519be3a03c31760258822850f0e", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
-{"task_id": 33, "initial_sha256": "bd72d9a43dc2f44faf073e77c645169b3c01fd4dccc09cbc83b1fd256125ff09", "reviewed": false, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
-{"task_id": 33, "initial_sha256": "f1a537786b164594e42ae8de825795d6ff281368b16ee85b3e312c1f025cef38", "reviewed": false, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
+{"task_id": 33, "initial_sha256": "bd72d9a43dc2f44faf073e77c645169b3c01fd4dccc09cbc83b1fd256125ff09", "reviewed": true, "feedback": "Recheck how you calculate the length of the intersection."}
+{"task_id": 33, "initial_sha256": "f1a537786b164594e42ae8de825795d6ff281368b16ee85b3e312c1f025cef38", "reviewed": true, "feedback": "Recheck how you calculate the length of the intersection."}
 {"task_id": 34, "initial_sha256": "75efc17a9a9c512594e0e778c7d949ea4c30ac2a9071b009eb7a7117423f0777", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 34, "initial_sha256": "7e9512d47cf4389833d0026a8daa9f6af9d278711de2f179dfd5186928a2c4ee", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 36, "initial_sha256": "9d2554cf0b4df34178151ddae2db0f5adb47769e78ae191553c156692f79aaf9", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
@@ -70,9 +70,9 @@
 {"task_id": 37, "initial_sha256": "c7b0c0a8f247313f9037bcbde6b4b2a0007b89a556c98375e87a725d7df0dbd5", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 38, "initial_sha256": "5bfb9d69c4e7e48a7173277add76bcec625e699daaeed3c2de9c8d175426173f", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 38, "initial_sha256": "d127e57420269954d18195d4bdfb48732dbc447e70744844557879f4c9df40d4", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
-{"task_id": 39, "initial_sha256": "94a2bae2aee8079e3371b92187598e815520c3e08360d12f3f640204912d7ab2", "reviewed": false, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
-{"task_id": 40, "initial_sha256": "d4545ab7802cc13ec24172199edfa1a0d8c5440268b1d3c465d34d10de74ccb7", "reviewed": false, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
-{"task_id": 40, "initial_sha256": "f3b17a0ff6c0c3f092180d783a755cfab1c0ee032a307892d8bfe93f1b7b9886", "reviewed": false, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
+{"task_id": 39, "initial_sha256": "94a2bae2aee8079e3371b92187598e815520c3e08360d12f3f640204912d7ab2", "reviewed": true, "feedback": "Recheck how negative numbers contribute to the digit sum."}
+{"task_id": 40, "initial_sha256": "d4545ab7802cc13ec24172199edfa1a0d8c5440268b1d3c465d34d10de74ccb7", "reviewed": true, "feedback": "Make sure your function name matches the required function signature."}
+{"task_id": 40, "initial_sha256": "f3b17a0ff6c0c3f092180d783a755cfab1c0ee032a307892d8bfe93f1b7b9886", "reviewed": true, "feedback": "Make sure your function name matches the required function signature."}
 {"task_id": 41, "initial_sha256": "b607cd0f3b7c79159644fb236936820c4ae68d5c53a98b79074b6f5a3ee2b218", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 41, "initial_sha256": "c30f92b3d2658673146038783b1f99ecf8820bc38ef2166d1b02925e4f494116", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
 {"task_id": 42, "initial_sha256": "3a34e25d41fc1f7abca70d150dc62e43f0ab7e4fedd3aa892f13326a6d8d23aa", "reviewed": true, "feedback": "No specific error was identified. Verify your reasoning and final answer."}
