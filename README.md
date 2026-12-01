@@ -73,6 +73,8 @@ The pilot results and report are in `results/pilot/`. Run `python3 analyze.py pi
 
 `run_controlled.sbatch` accepts `TASK_SET=math`, `gsm8k`, `theoremqa`, `mmlu`, `hotpotqa`, `humaneval`, `mbpp`, or `all`. `TASK_COUNT=0` (the default) means every task in the selected set. Each set writes to `results/first_pass_controlled/TASK_SET/`, so overlapping task IDs stay separate. Examples:
 
+The current batch scripts request two H200 GPUs on one node and use tensor parallel size 2. Earlier saved first-pass calls were generated on H100; document this hardware difference if later revisions resume those calls.
+
 ```bash
 sbatch --export=ALL,TASK_SET=math run_controlled.sbatch
 sbatch --export=ALL,TASK_SET=gsm8k run_controlled.sbatch
@@ -105,7 +107,7 @@ The first-pass review covers 582 unique initial responses with final text across
 | HumanEval | Most unique code responses pass the benchmark tests. A small number fail; one clearly stops before the program is complete. | Use public function behavior for cues. Never include hidden test inputs, outputs, or assertions. |
 | MBPP | Several programs fail tests, and some end mid-function or define a different function name. Most test failures still lack a verified error location. | Cue an incomplete program or public interface mismatch when clear; leave unexplained failures pending rather than inventing a bug. |
 
-The feedback files cover 582 unique responses: 468 are currently marked `reviewed: true` and 114 remain `false` pending human decisions. The 200 split calls without final text have no feedback row. Approved status reflects assistant adjudication, not a separate teammate audit. The pending rows include cases that need their cue and classification checked against the current MINT score before the second pass.
+The feedback files cover 582 unique responses. Check `results/first_pass_controlled/feedback-readiness.md` for the current approved and pending counts; they change as reviewers work. The 200 split calls without final text have no feedback row. A passing file check does not replace a teammate's judgment of cue quality.
 
 The tested model receives the task prompt, its saved answer, and the feedback cue. It does **not** receive the benchmark reference or hidden coding tests from the runner. The feedback author used references and tests to judge responses, so this is reference-guided external feedback and must be described that way in the report. Exact-string leakage checks and a review of the current specific cues found no verbatim reference answers or hidden test cases in the cues; semantic leakage still requires human judgment. The runner rejects a reviewed neutral cue on a response classified as incorrect and rejects reviewed feedback for unresolved audit classifications.
 
@@ -113,15 +115,15 @@ The tested model receives the task prompt, its saved answer, and the feedback cu
 
 Assign one task set to each reviewer. Ask a second reviewer to check disputed answers or cues that might reveal the answer. Work from the repository root. Do not edit the experiment result files.
 
-| Assigned set | Unique responses | Pending human decisions | Check command |
-| --- | ---: | ---: | --- |
-| MATH | 143 | 16 | `python check_feedback_review.py --task-set math` |
-| GSM8K | 50 | 2 | `python check_feedback_review.py --task-set gsm8k` |
-| TheoremQA | 53 | 16 | `python check_feedback_review.py --task-set theoremqa` |
-| MMLU | 120 | 29 | `python check_feedback_review.py --task-set mmlu` |
-| HotpotQA | 20 | 9 | `python check_feedback_review.py --task-set hotpotqa` |
-| HumanEval | 82 | 6 | `python check_feedback_review.py --task-set humaneval` |
-| MBPP | 114 | 36 | `python check_feedback_review.py --task-set mbpp` |
+| Assigned set | Unique responses | Check command |
+| --- | ---: | --- |
+| MATH | 143 | `python3 check_feedback_review.py --task-set math` |
+| GSM8K | 50 | `python3 check_feedback_review.py --task-set gsm8k` |
+| TheoremQA | 53 | `python3 check_feedback_review.py --task-set theoremqa` |
+| MMLU | 120 | `python3 check_feedback_review.py --task-set mmlu` |
+| HotpotQA | 20 | `python3 check_feedback_review.py --task-set hotpotqa` |
+| HumanEval | 82 | `python3 check_feedback_review.py --task-set humaneval` |
+| MBPP | 114 | `python3 check_feedback_review.py --task-set mbpp` |
 
 Each reviewer works in `results/first_pass_controlled/TASK_SET/`. Match rows across files using **both** `task_id` and `initial_sha256`; one task can have different responses in different token splits.
 
@@ -130,7 +132,7 @@ Each reviewer works in `results/first_pass_controlled/TASK_SET/`. Match rows acr
 3. **Check already approved cues.** Read the existing specific cues and confirm that each identifies a real error without revealing the answer or hidden tests. Spot-check neutral cues, especially for MMLU option text, HotpotQA paraphrases, math formatting, and TheoremQA references. Correct any mistakes in both files.
 4. **Check your task set.** Run `python3 check_feedback_review.py --task-set TASK_SET` (for example, `--task-set hotpotqa`). Open `results/first_pass_controlled/TASK_SET/feedback-readiness.md` to see remaining task IDs and hashes. Exit status 1 means pending or invalid rows remain; exit status 0 means file checks pass. The script cannot judge whether a cue is actually useful or indirectly reveals an answer.
 
-After all reviewers finish, run `python3 check_feedback_review.py` for the combined readiness report. It currently shows 468 approved and 114 pending unique responses. Calls with no final response text need no feedback. Copy the reviewed feedback **and** audit files to PACE before the second pass, then run the same check there.
+After all reviewers finish, run `python3 check_feedback_review.py` for the combined readiness report. Continue to the complete second pass only when it exits with status 0 and reports no pending rows. Calls with no final response text need no feedback. Copy the reviewed feedback **and** audit files to PACE, then run the same check there.
 
 **If `reviewed` is `false`:** the batch job still runs and reuses saved first-pass calls, but skips that response's informative revision. The response stays pending in the readiness report. Once a reviewer resolves it and sets `reviewed: true`, rerun the same batch job to add its revision.
 
