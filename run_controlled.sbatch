@@ -5,7 +5,8 @@
 # informative revisions for 75/25, 50/50, and 25/75. The 50/50 revision
 # also supplies Experiments 2 and 3; saved calls are not repeated.
 #SBATCH --job-name=mint-controlled
-#SBATCH --gres=gpu:H100:1
+#SBATCH --nodes=1
+#SBATCH --gres=gpu:H200:2
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=04:00:00
@@ -25,7 +26,7 @@ PYTHON=/storage/ice1/0/4/lheck6/CS6604_ECE6256/envs/CAI_A4/bin/python
 cd "${REPO_ROOT}"
 mkdir -p "results/first_pass_controlled/${TASK_SET}"
 PORT=$((20000 + SLURM_JOB_ID % 20000))
-"${PYTHON}" -m vllm.entrypoints.openai.api_server --model "${LLM_MODEL}" --host 127.0.0.1 --port "${PORT}" --dtype bfloat16 --max-model-len 16384 --gpu-memory-utilization 0.60 --seed 42 > "results/first_pass_controlled/${TASK_SET}/vllm-${SLURM_JOB_ID}.log" 2>&1 &
+"${PYTHON}" -m vllm.entrypoints.openai.api_server --model "${LLM_MODEL}" --host 127.0.0.1 --port "${PORT}" --dtype bfloat16 --max-model-len 16384 --tensor-parallel-size 2 --gpu-memory-utilization 0.60 --seed 42 > "results/first_pass_controlled/${TASK_SET}/vllm-${SLURM_JOB_ID}.log" 2>&1 &
 VLLM_PID=$!
 trap 'kill "${VLLM_PID}" 2>/dev/null || true' EXIT
 for attempt in $(seq 1 240); do
