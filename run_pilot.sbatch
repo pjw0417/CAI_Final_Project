@@ -3,7 +3,8 @@
 # Optional: sbatch --export=ALL,PILOT_COUNT=30,MAX_TOKENS=6144 run_pilot.sbatch
 # Adapted from the user's previous PACE ICE assignment script.
 #SBATCH --job-name=mint-pilot
-#SBATCH --gres=gpu:H100:1
+#SBATCH --nodes=1
+#SBATCH --gres=gpu:H200:2
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=64G
 #SBATCH --time=02:00:00
@@ -29,7 +30,7 @@ PORT=$((20000 + SLURM_JOB_ID % 20000))
 VLLM_LOG="results/pilot/vllm-${SLURM_JOB_ID}.log"
 "${PYTHON}" -m vllm.entrypoints.openai.api_server \
     --model "${LLM_MODEL}" --host 127.0.0.1 --port "${PORT}" \
-    --dtype bfloat16 --max-model-len 16384 --gpu-memory-utilization 0.60 --seed 42 \
+    --dtype bfloat16 --max-model-len 16384 --tensor-parallel-size 2 --gpu-memory-utilization 0.60 --seed 42 \
     > "${VLLM_LOG}" 2>&1 &
 VLLM_PID=$!
 trap 'kill "${VLLM_PID}" 2>/dev/null || true' EXIT
