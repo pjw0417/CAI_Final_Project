@@ -124,15 +124,15 @@ def main():
     p.add_argument("--task-ids", type=Path, help="JSON array of fixed task IDs; defaults to all or first --count tasks")
     p.add_argument("--total-tokens", type=int, default=8192)
     p.add_argument("--temperature", type=float, default=0)
-    p.add_argument("--results-dir", type=Path, help="Defaults to results/first_pass_controlled/TASK_SET")
-    p.add_argument("--feedback", type=Path, help="Defaults to results/first_pass_controlled/TASK_SET/feedback.jsonl")
+    p.add_argument("--results-dir", type=Path, help="Defaults to results/controlled/TASK_SET")
+    p.add_argument("--feedback", type=Path, help="Defaults to results/controlled/TASK_SET/feedback.jsonl")
     args = p.parse_args()
     if args.task_set in CODE_SETS and not args.code_scoring:
         p.error("code task sets require --code-scoring for test execution")
     if args.total_tokens < 4 or args.count < 0:
         p.error("nonnegative count and total-token allowance >= 4 required")
     args.data = args.data or DATA_ROOT / args.task_set / "test_prompts.json"
-    args.results_dir = args.results_dir or Path("results/first_pass_controlled") / args.task_set
+    args.results_dir = args.results_dir or Path("results/controlled") / args.task_set
     args.feedback = args.feedback or args.results_dir / "feedback.jsonl"
     all_tasks = tasks(args.data, 10**9)
     if not all_tasks:

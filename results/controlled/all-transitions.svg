@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 393" role="img" aria-label="Revision outcome rates by condition">
+<rect width="100%" height="100%" fill="white"/>
+<text x="24" y="31" font-family="Arial,sans-serif" font-size="20" font-weight="bold">Repair and regression rates</text>
+<text x="24" y="53" font-family="Arial,sans-serif" font-size="12">Numerator / eligible initial answers among completed revisions; task sets pooled descriptively</text>
+<text x="24" y="97" font-family="Arial,sans-serif" font-size="14">75/25 informative</text>
+<text x="270" y="74" font-family="Arial,sans-serif" font-size="11">Incorrect → correct</text>
+<rect x="270" y="84" width="145" height="18" fill="#eef1f4"/>
+<rect x="270" y="84" width="69.3" height="18" fill="#298565"/>
+<text x="422" y="98" font-family="Arial,sans-serif" font-size="12">32/67 (47.8%)</text>
+<text x="545" y="74" font-family="Arial,sans-serif" font-size="11">Unscored → correct</text>
+<rect x="545" y="84" width="145" height="18" fill="#eef1f4"/>
+<rect x="545" y="84" width="59.7" height="18" fill="#5595b5"/>
+<text x="697" y="98" font-family="Arial,sans-serif" font-size="12">7/17 (41.2%)</text>
+<text x="820" y="74" font-family="Arial,sans-serif" font-size="11">Correct → wrong/unscored</text>
+<rect x="820" y="84" width="145" height="18" fill="#eef1f4"/>
+<rect x="820" y="84" width="4.6" height="18" fill="#c36b55"/>
+<text x="972" y="98" font-family="Arial,sans-serif" font-size="12">10/312 (3.2%)</text>
+<text x="24" y="169" font-family="Arial,sans-serif" font-size="14">50/50 informative</text>
+<text x="270" y="146" font-family="Arial,sans-serif" font-size="11">Incorrect → correct</text>
+<rect x="270" y="156" width="145" height="18" fill="#eef1f4"/>
+<rect x="270" y="156" width="63.9" height="18" fill="#298565"/>
+<text x="422" y="170" font-family="Arial,sans-serif" font-size="12">26/59 (44.1%)</text>
+<text x="545" y="146" font-family="Arial,sans-serif" font-size="11">Unscored → correct</text>
+<rect x="545" y="156" width="145" height="18" fill="#eef1f4"/>
+<rect x="545" y="156" width="76.3" height="18" fill="#5595b5"/>
+<text x="697" y="170" font-family="Arial,sans-serif" font-size="12">10/19 (52.6%)</text>
+<text x="820" y="146" font-family="Arial,sans-serif" font-size="11">Correct → wrong/unscored</text>
+<rect x="820" y="156" width="145" height="18" fill="#eef1f4"/>
+<rect x="820" y="156" width="3.7" height="18" fill="#c36b55"/>
+<text x="972" y="170" font-family="Arial,sans-serif" font-size="12">8/310 (2.6%)</text>
+<text x="24" y="241" font-family="Arial,sans-serif" font-size="14">25/75 informative</text>
+<text x="270" y="218" font-family="Arial,sans-serif" font-size="11">Incorrect → correct</text>
+<rect x="270" y="228" width="145" height="18" fill="#eef1f4"/>
+<rect x="270" y="228" width="75.1" height="18" fill="#298565"/>
+<text x="422" y="242" font-family="Arial,sans-serif" font-size="12">29/56 (51.8%)</text>
+<text x="545" y="218" font-family="Arial,sans-serif" font-size="11">Unscored → correct</text>
+<rect x="545" y="228" width="145" height="18" fill="#eef1f4"/>
+<rect x="545" y="228" width="91.6" height="18" fill="#5595b5"/>
+<text x="697" y="242" font-family="Arial,sans-serif" font-size="12">12/19 (63.2%)</text>
+<text x="820" y="218" font-family="Arial,sans-serif" font-size="11">Correct → wrong/unscored</text>
+<rect x="820" y="228" width="145" height="18" fill="#eef1f4"/>
+<rect x="820" y="228" width="1.0" height="18" fill="#c36b55"/>
+<text x="972" y="242" font-family="Arial,sans-serif" font-size="12">2/285 (0.7%)</text>
+<text x="24" y="313" font-family="Arial,sans-serif" font-size="14">50/50 generic</text>
+<text x="270" y="290" font-family="Arial,sans-serif" font-size="11">Incorrect → correct</text>
+<rect x="270" y="300" width="145" height="18" fill="#eef1f4"/>
+<rect x="270" y="300" width="20.7" height="18" fill="#298565"/>
+<text x="422" y="314" font-family="Arial,sans-serif" font-size="12">9/63 (14.3%)</text>
+<text x="545" y="290" font-family="Arial,sans-serif" font-size="11">Unscored → correct</text>
+<rect x="545" y="300" width="145" height="18" fill="#eef1f4"/>
+<rect x="545" y="300" width="106.8" height="18" fill="#5595b5"/>
+<text x="697" y="314" font-family="Arial,sans-serif" font-size="12">14/19 (73.7%)</text>
+<text x="820" y="290" font-family="Arial,sans-serif" font-size="11">Correct → wrong/unscored</text>
+<rect x="820" y="300" width="145" height="18" fill="#eef1f4"/>
+<rect x="820" y="300" width="2.8" height="18" fill="#c36b55"/>
+<text x="972" y="314" font-family="Arial,sans-serif" font-size="12">6/310 (1.9%)</text>
+</svg>

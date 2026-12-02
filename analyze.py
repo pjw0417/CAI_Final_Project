@@ -8,7 +8,9 @@ from pathlib import Path
 from controlled_experiments import read_jsonl
 from mint_scoring import DATA_ROOT, CODE_SETS, SETS, grade
 from pilot_math import grade_call, tasks
-from report_charts import CONDITIONS, write_bars, write_heatmap
+from report_charts import (CONDITIONS, write_bars, write_heatmap,
+                           write_paired_heatmap,
+                           write_transition_chart)
 
 def percentile(values, fraction):
     """Linear interpolation at fraction * (n - 1)."""
@@ -126,6 +128,14 @@ def outcome(row, task_lookup):
     return scored(row.get("revision") or row["initial"], row, task_lookup)["correct"] is True
 
 
+def final_success(row, condition, task_lookup):
+    """A revision condition succeeds only with a correct saved revision."""
+    if row is None:
+        return False
+    call = row["initial"] if condition == "single_full" else row.get("revision")
+    return call is not None and scored(call, row, task_lookup)["correct"] is True
+
+
 def usage(row):
     return sum((call or {}).get("usage", {}).get("completion_tokens", 0) or 0
                for call in (row.get("initial"), row.get("revision")))
@@ -136,6 +146,28 @@ def paired(a, b, task_lookup):
     if not ids:
         return None
     diffs = [int(outcome(a[i], task_lookup)) - int(outcome(b[i], task_lookup)) for i in ids]
+    rng = random.Random(42)
+    draws = sorted(sum(rng.choice(diffs) for _ in diffs) / len(diffs) for _ in range(10000))
+    return len(ids), sum(diffs) / len(diffs), draws[249], draws[9749]
+
+
+def common_split_runs(runs):
+    """Restrict all three informative splits to the same completed task IDs."""
+    names = ("75_25", "50_50", "25_75")
+    common = set.intersection(*(set(i for i, row in runs[name].items()
+                                if row.get("revision") is not None) for name in names))
+    return {name: {i: runs[name][i] for i in common} for name in names}
+
+
+def paired_split_average(runs, task_lookup):
+    """Compare each task's mean across three completed splits with single_full."""
+    split_runs = common_split_runs(runs)
+    ids = sorted(set(split_runs["50_50"]) & set(runs["single_full"]))
+    if not ids:
+        return None
+    diffs = [sum(int(outcome(split_runs[name][i], task_lookup))
+                 for name in ("75_25", "50_50", "25_75")) / 3
+             - int(outcome(runs["single_full"][i], task_lookup)) for i in ids]
     rng = random.Random(42)
     draws = sorted(sum(rng.choice(diffs) for _ in diffs) / len(diffs) for _ in range(10000))
     return len(ids), sum(diffs) / len(diffs), draws[249], draws[9749]
@@ -181,8 +213,8 @@ def analyze_task(args):
     output = args.output or directory / "report.md"
     chart = args.chart or directory / "accuracy.svg"
     lines = [f"# {task_set} controlled experiment report", "",
-             "Completed calls only. Unscored answers count as unsuccessful attempts; pending informative revisions are excluded.", "",
-             f"![Final accuracy by condition]({chart.name})", ""]
+             "All-task success counts a missing or unscored final answer as unsuccessful. Pending feedback is reported separately. Paired differences below use only task IDs with both completed conditions.", "",
+             f"![All-task success by condition]({chart.name})", ""]
     lines += ["", "## Initial answers (before feedback)", "", "| Condition | Tasks | Correct | Incorrect | Unscored | Limit hits | Generated tokens |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for name in ("75_25", "50_50", "25_75", "single_full"):
         records = list(runs[name].values())
@@ -192,10 +224,26 @@ def analyze_task(args):
         hits = sum(r["initial"].get("finish_reason") == "length" for r in records)
         tokens = sum((r["initial"].get("usage") or {}).get("completion_tokens", 0) or 0 for r in records)
         lines.append(f"| {name} | {len(records)} | {sum(g is True for g in grades)} | {sum(g is False for g in grades)} | {sum(g is None for g in grades)} | {hits} | {tokens} |")
-    lines += ["", "## Completed conditions", "",
+    assigned_ids = set().union(*(set(rows) for rows in runs.values()))
+    lines += ["", "## All-task success", "",
+              "All conditions use the same assigned-task denominator. A missing revision is unsuccessful for this end-to-end measure; pending feedback is shown separately because it can still change the result.", "",
+              "| Condition | Assigned | Final correct | Success | Completed | No initial final text | Awaiting feedback | No saved condition |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    chart_rows = []
+    for name, rows in runs.items():
+        if not rows:
+            continue
+        correct = sum(final_success(rows.get(i), name, task_lookup) for i in assigned_ids)
+        completed = sum(r.get("revision") is not None for r in rows.values()) if name != "single_full" else len(rows)
+        no_text = sum(r.get("revision") is None and not r["initial"].get("content") for r in rows.values()) if name != "single_full" else 0
+        awaiting = sum(r.get("revision") is None and bool(r["initial"].get("content")) for r in rows.values()) if name != "single_full" else 0
+        total = len(assigned_ids)
+        absent = total - len(rows)
+        lines.append(f"| {name} | {total} | {correct} | {correct/total:.1%} | {completed} | {no_text} | {awaiting} | {absent} |")
+        chart_rows.append((name, correct, total))
+    lines += ["", "## Completed revisions and transitions", "",
               "| Condition | Tasks | Final correct | Initial correct | Incorrect→correct | Unscored→correct | Correct→incorrect/unscored | Unscored final | Limit hits | Generated tokens | Seconds |",
               "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
-    chart_rows = []
     for name, rows in runs.items():
         complete = [r for r in rows.values() if name == "single_full" or r.get("revision") is not None]
         if not complete:
@@ -208,22 +256,30 @@ def analyze_task(args):
         hits = sum(c.get("finish_reason") == "length" for r in complete for c in (r["initial"], r.get("revision")) if c)
         seconds = sum((c or {}).get("seconds", 0) for r in complete for c in (r["initial"], r.get("revision")))
         lines.append(f"| {name} | {len(complete)} | {sum(last)} | {sum(first)} | {sum(x is False and y is True for x,y in zip(first_grade,last_grade))} | {sum(x is None and y is True for x,y in zip(first_grade,last_grade))} | {sum(x is True and y is not True for x,y in zip(first_grade,last_grade))} | {unscored} | {hits} | {sum(map(usage, complete))} | {seconds:.1f} |")
-        chart_rows.append((name, sum(last), len(complete)))
-    lines += ["", "## Paired accuracy differences", "", "First condition minus second, with 95% paired bootstrap confidence interval (10,000 samples):", "",
+    lines += ["", "## Paired accuracy differences", "", "First condition minus second, with 95% paired bootstrap confidence interval (10,000 samples). Split comparisons use the same tasks completed under all three splits:", "",
               "| Comparison | Paired tasks | Difference | 95% CI |", "| --- | ---: | ---: | ---: |"]
-    for left, right in (("50_50", "generic_50_50"), ("50_50", "single_full"), ("75_25", "50_50"), ("25_75", "50_50")):
-        a = {i: r for i, r in runs[left].items() if r.get("revision") is not None}
-        b = {i: r for i, r in runs[right].items() if right == "single_full" or r.get("revision") is not None}
+    split_runs = common_split_runs(runs)
+    for left, right in (("50_50", "generic_50_50"), ("50_50", "single_full"),
+                        ("75_25", "50_50"), ("25_75", "50_50"), ("75_25", "25_75")):
+        if left in split_runs and right in split_runs:
+            a, b = split_runs[left], split_runs[right]
+        else:
+            a = {i: r for i, r in runs[left].items() if r.get("revision") is not None}
+            b = {i: r for i, r in runs[right].items() if right == "single_full" or r.get("revision") is not None}
         result = paired(a, b, task_lookup)
         if result:
             n, diff, lo, hi = result
             lines.append(f"| {left} − {right} | {n} | {diff:+.3f} | [{lo:+.3f}, {hi:+.3f}] |")
+    result = paired_split_average(runs, task_lookup)
+    if result:
+        n, diff, lo, hi = result
+        lines.append(f"| mean_informative − single_full | {n} | {diff:+.3f} | [{lo:+.3f}, {hi:+.3f}] |")
     if not chart_rows:
         lines.append("\nNo completed conditions yet.")
     lines += ["", "Token limits are ceilings; actual generated tokens can differ. Code-task correctness uses saved benchmark-test outcomes.", ""]
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text("\n".join(lines))
-    write_bars(chart, f"{task_set} final accuracy", chart_rows)
+    write_bars(chart, f"{task_set} all-task success", chart_rows)
     print(f"Wrote {output} and {chart}")
     print("\n".join(lines))
 
@@ -232,29 +288,121 @@ def analyze_task(args):
 def analyze_all(args):
     output = args.output or args.root / "all-report.md"
     chart = args.chart or args.root / "all-accuracy.svg"
-    lines = ["# MINT controlled results across task sets", "",
-             "Completed conditions only. Missing informative revisions are omitted. Counts use saved correctness fields and still require answer-format and reference audits. Generic review and single-answer rows can cover different task subsets, so use the paired per-set reports for comparisons.", "",
-             f"![Accuracy by task set and condition]({chart.name})", "",
-             "| Task set | Condition | Completed | Correct | Accuracy |",
-             "| --- | --- | ---: | ---: | ---: |"]
+    paired_chart = args.root / "all-paired.svg"
+    transition_chart = args.root / "all-transitions.svg"
+    existing = output.read_text() if output.exists() else ""
+    narrative = existing
+    for marker in ("## All-task success by condition", "## Condition totals (descriptive)"):
+        narrative = narrative.split(marker, 1)[0]
+    narrative = narrative.rstrip() or "# MINT controlled results across task sets"
+    lines = [narrative, "", "## All-task success by condition", "",
+             "Every condition in a task set uses the same assigned-task denominator. Missing revisions count as unsuccessful; the completed count shows coverage. Paired comparisons above use matching completed task IDs.", "",
+             f"![All-task success by task set and condition]({chart.name})", "",
+             "| Task set | Condition | Assigned | Completed | Correct | All-task success |",
+             "| --- | --- | ---: | ---: | ---: | ---: |"]
     chart_rows = []
+    paired_rows = []
+    resource_rows = []
+    totals = {name: {key: 0 for key in (
+        "assigned", "saved", "completed", "initial_correct", "final_correct", "repaired",
+        "completed_initial_incorrect", "completed_initial_unscored", "completed_initial_correct",
+        "unscored_to_correct", "regressed", "unchanged_wrong", "answer_changed",
+        "unscored_final", "no_initial_text", "awaiting", "prompt_tokens",
+        "generated_tokens", "seconds", "limit_hits")} for name in CONDITIONS}
     for task_set in SETS:
         folder = args.root / task_set
+        task_lookup = {row["id"]: row for row in tasks(DATA_ROOT / task_set / "test_prompts.json", 10**9)}
+        runs = {name: read_jsonl(folder / f"{name}.jsonl", snapshots=True) for name in CONDITIONS}
+        assigned_ids = set().union(*(set(rows) for rows in runs.values()))
         for condition in CONDITIONS:
-            rows = read_jsonl(folder / f"{condition}.jsonl", snapshots=True)
+            rows = runs[condition]
+            stat = totals[condition]
+            set_prompt = set_generated = set_seconds = set_hits = 0
+            stat["assigned"] += len(assigned_ids)
+            stat["saved"] += len(rows)
+            for row in rows.values():
+                row.setdefault("task_set", task_set)
+                initial = row["initial"]
+                revision = row.get("revision")
+                done = condition == "single_full" or revision is not None
+                first_grade = scored(initial, row, task_lookup)["correct"]
+                stat["initial_correct"] += first_grade is True
+                stat["completed"] += done
+                if not done:
+                    stat["no_initial_text"] += not bool(initial.get("content"))
+                    stat["awaiting"] += bool(initial.get("content"))
+                else:
+                    last_grade = scored(revision or initial, row, task_lookup)["correct"]
+                    stat["final_correct"] += last_grade is True
+                    stat["unscored_final"] += last_grade is None
+                    if condition != "single_full":
+                        stat["completed_initial_incorrect"] += first_grade is False
+                        stat["completed_initial_unscored"] += first_grade is None
+                        stat["completed_initial_correct"] += first_grade is True
+                        stat["repaired"] += first_grade is False and last_grade is True
+                        stat["unscored_to_correct"] += first_grade is None and last_grade is True
+                        stat["regressed"] += first_grade is True and last_grade is not True
+                        stat["unchanged_wrong"] += first_grade is False and last_grade is not True
+                        stat["answer_changed"] += (initial.get("answer") or "") != (revision.get("answer") or "")
+                for call in (initial, revision):
+                    if call is None:
+                        continue
+                    usage_stats = call.get("usage") or {}
+                    stat["prompt_tokens"] += usage_stats.get("prompt_tokens") or 0
+                    stat["generated_tokens"] += usage_stats.get("completion_tokens") or 0
+                    stat["seconds"] += call.get("seconds") or 0
+                    stat["limit_hits"] += call.get("finish_reason") == "length"
+                    set_prompt += usage_stats.get("prompt_tokens") or 0
+                    set_generated += usage_stats.get("completion_tokens") or 0
+                    set_seconds += call.get("seconds") or 0
+                    set_hits += call.get("finish_reason") == "length"
             complete = [row for row in rows.values() if condition == "single_full" or row.get("revision") is not None]
-            if not complete:
+            if not rows or not assigned_ids:
                 continue
-            correct = sum((row.get("revision") or row["initial"]).get("correct") is True for row in complete)
-            lines.append(f"| {task_set} | {condition} | {len(complete)} | {correct} | {correct/len(complete):.1%} |")
-            chart_rows.append((task_set, condition, correct, len(complete)))
+            correct = sum(final_success(rows.get(i), condition, task_lookup) for i in assigned_ids)
+            total = len(assigned_ids)
+            lines.append(f"| {task_set} | {condition} | {total} | {len(complete)} | {correct} | {correct/total:.1%} |")
+            chart_rows.append((task_set, condition, correct, total))
+            resource_rows.append((task_set, condition, total, len(complete), set_prompt,
+                                  set_generated, set_seconds, set_hits))
+        split_runs = common_split_runs(runs)
+        for left, right in (("75_25", "50_50"), ("25_75", "50_50"), ("75_25", "25_75"),
+                            ("50_50", "generic_50_50")):
+            if left in split_runs and right in split_runs:
+                a, b = split_runs[left], split_runs[right]
+            else:
+                a = {i: r for i, r in runs[left].items() if r.get("revision") is not None}
+                b = {i: r for i, r in runs[right].items()
+                     if right == "single_full" or r.get("revision") is not None}
+            result = paired(a, b, task_lookup)
+            if result:
+                paired_rows.append((task_set, f"{left} − {right}", *result))
+        result = paired_split_average(runs, task_lookup)
+        if result:
+            paired_rows.append((task_set, "mean_informative − single_full", *result))
     if not chart_rows:
         lines.append("\nNo completed conditions yet.")
+    lines += ["", "## Outcome and compute summary", "",
+              "Pooled counts across task sets are descriptive because task types and sizes differ. In the chart, each repair or regression rate uses the eligible initial answers among completed revisions as its denominator: initially incorrect, unscored, or correct, respectively. Repairs, regressions, and answer changes count completed revisions only; missing revisions are included in assigned and initial-correct counts. An unscored final call is distinct from a missing revision.", "",
+              f"![Repairs and regressions by condition]({transition_chart.name})", "",
+              "| Condition | Assigned | Completed | Initial correct | Final correct | Incorrect→correct | Unscored→correct | Correct→wrong/unscored | Wrong→still wrong | Answer changed | Unscored final | No initial final text | Awaiting feedback | No saved condition |",
+              "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for name in CONDITIONS:
+        s = totals[name]
+        lines.append(f"| {name} | {s['assigned']} | {s['completed']} | {s['initial_correct']} | {s['final_correct']} | {s['repaired']} | {s['unscored_to_correct']} | {s['regressed']} | {s['unchanged_wrong']} | {s['answer_changed']} | {s['unscored_final']} | {s['no_initial_text']} | {s['awaiting']} | {s['assigned']-s['saved']} |")
+    lines += ["", "## Resource use by task set", "",
+              "Each row sums all saved calls for that task set and condition, including initial calls without a revision. Per-task averages divide by assigned tasks within that set; missing revisions therefore lower them. Compare averages with the completed count. These resource figures are descriptive; a strict efficiency comparison would use the same task IDs in both conditions. Seconds are recorded inference-call time, not full Slurm job time. Limit hits count calls. Generic 50/50 reuses saved initial calls, so condition rows must not be summed as unique GPU work.", "",
+              "| Task set | Condition | Assigned | Completed | Prompt tokens | Generated tokens | Generated / assigned task | Inference seconds | Seconds / assigned task | Limit hits |",
+              "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    for task_set, name, assigned, completed, prompt, generated, seconds, hits in resource_rows:
+        lines.append(f"| {task_set} | {name} | {assigned} | {completed} | {prompt:,} | {generated:,} | {generated/assigned:,.1f} | {seconds:,.1f} | {seconds/assigned:,.1f} | {hits} |")
     lines.append("")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text("\n".join(lines))
     write_heatmap(chart, chart_rows)
-    print(f"Wrote {output} and {chart}")
+    write_paired_heatmap(paired_chart, paired_rows)
+    write_transition_chart(transition_chart, totals)
+    print(f"Wrote {output}, {chart}, {paired_chart}, and {transition_chart}")
     print("\n".join(lines))
 
 
@@ -269,11 +417,11 @@ def main():
     pilot.add_argument("--detail-limit", type=int, default=20)
     task = sub.add_parser("task", help="Analyze one controlled task set")
     task.add_argument("task_set", choices=SETS)
-    task.add_argument("--root", type=Path, default=Path("results/first_pass_controlled"))
+    task.add_argument("--root", type=Path, default=Path("results/controlled"))
     task.add_argument("--output", type=Path)
     task.add_argument("--chart", type=Path)
     all_runs = sub.add_parser("all", help="Analyze every controlled task set")
-    all_runs.add_argument("--root", type=Path, default=Path("results/first_pass_controlled"))
+    all_runs.add_argument("--root", type=Path, default=Path("results/controlled"))
     all_runs.add_argument("--output", type=Path)
     all_runs.add_argument("--chart", type=Path)
     args = parser.parse_args()

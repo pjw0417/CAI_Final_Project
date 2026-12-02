@@ -1,8 +1,8 @@
 # Controlled MINT experiment commands
 
-Use the same model, task IDs, temperature, and total token allowance on both passes. Defaults are `openai/gpt-oss-20b`, all tasks in the selected set, temperature 0, and 8,192 generated tokens. The working result location is `results/first_pass_controlled/TASK_SET/`.
+Use the same model, task IDs, temperature, and total token allowance on both passes. Defaults are `openai/gpt-oss-20b`, all tasks in the selected set, temperature 0, and 8,192 generated tokens. The working result location is `results/controlled/TASK_SET/`.
 
-Both batch scripts request two H200 GPUs on one node and serve the model with tensor parallel size 2. Record this hardware change when interpreting runs that resume results originally generated on H100.
+The controlled batch script requests one H100 GPU with vLLM tensor parallel size 1, matching the saved first-pass hardware.
 
 ## 1. Check the shared environment and model cache
 
@@ -49,11 +49,11 @@ The first pass saves initial responses, generic reviews, and single-call baselin
 ## 4. Copy results to the Mac
 
 ```bash
-rsync -avz "<PACE_USERNAME>@login-ice.pace.gatech.edu:<PACE_PROJECT_PATH>/results/first_pass_controlled/" \
-  "/path/to/CAI_Final_Project/results/first_pass_controlled/"
+rsync -avz "<PACE_USERNAME>@login-ice.pace.gatech.edu:<PACE_PROJECT_PATH>/results/controlled/" \
+  "/path/to/CAI_Final_Project/results/controlled/"
 ```
 
-For the current study, the result files already exist locally in this directory. Copy this complete directory to PACE before the second pass so the runner can reuse its saved calls.
+For the current study, the result files already exist locally in this directory. Copy this complete directory to PACE before another pass so the runner can reuse its saved calls. The runner now reads `results/controlled/`; verify the saved JSONL files are there before submitting a job.
 
 ## 5. Review feedback locally
 
@@ -65,13 +65,13 @@ python3 check_feedback_review.py --task-set hotpotqa
 python3 check_feedback_review.py
 ```
 
-The first command checks one assigned set and writes `results/first_pass_controlled/hotpotqa/feedback-readiness.md`; substitute any other task-set name. The second writes the combined `results/first_pass_controlled/feedback-readiness.md`. Exit status 1 means issues remain. A zero status checks file consistency and approval; human reviewers must still judge cue accuracy and indirect answer leakage.
+The first command checks one assigned set and writes `results/controlled/hotpotqa/feedback-readiness.md`; substitute any other task-set name. The second writes the combined `results/controlled/feedback-readiness.md`. Exit status 1 means issues remain. A zero status checks file consistency and approval; human reviewers must still judge cue accuracy and indirect answer leakage.
 
 ## 6. Copy working results and feedback to PACE
 
 ```bash
-rsync -av results/first_pass_controlled/ \
-  "<PACE_USERNAME>@login-ice.pace.gatech.edu:<PACE_PROJECT_PATH>/results/first_pass_controlled/"
+rsync -av results/controlled/ \
+  "<PACE_USERNAME>@login-ice.pace.gatech.edu:<PACE_PROJECT_PATH>/results/controlled/"
 ```
 
 Check the files on PACE before the second pass:
@@ -81,11 +81,11 @@ cd "<PACE_PROJECT_PATH>"
 python3 check_feedback_review.py
 ```
 
-Proceed only if this command exits with status 0 and the report shows no pending rows. If it exits with status 1, finish the listed reviews first.
+Exit status 1 lists unresolved rows. The runner can still process approved feedback; it skips unresolved informative revisions. Record the skipped cases and exclude them from matched feedback comparisons until resolved.
 
 ## 7. Second pass
 
-After the readiness check passes, submit the same task-set batch commands from step 3. The runner reuses saved initial calls and appends informative revisions to the three split JSONL files. It does not run a revision for calls with no final response text.
+Submit the same task-set batch commands from step 3 after transferring reviewed feedback. The runner reuses saved initial calls and appends informative revisions to the three split JSONL files. It skips unapproved feedback and calls with no final response text.
 
 ## 8. Reports
 
@@ -97,7 +97,6 @@ for task_set in math gsm8k theoremqa mmlu hotpotqa humaneval mbpp; do
   python3 analyze.py task "${task_set}"
 done
 python3 analyze.py all
-python3 analyze.py pilot
 ```
 
-Each set gets `report.md` and `accuracy.svg`. The [combined report](results/first_pass_controlled/all-report.md) and chart are in `results/first_pass_controlled/`. The reports include only completed conditions; use paired per-set comparisons for experiment claims. The project applies MINT task success rules to the extracted final chat answer and uses safe arithmetic for TheoremQA.
+Each set gets `report.md` and `accuracy.svg`. The [combined report](results/controlled/all-report.md) and its accuracy, matched-comparison, and transition charts are in `results/controlled/`. Charts show all-task success and matched-task differences; reports show coverage, repair rates, token use, and inference time. Pending feedback counts as an unsuccessful final answer until its revision runs. The project applies MINT task success rules to extracted final chat answers and uses safe arithmetic for TheoremQA.

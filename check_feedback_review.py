@@ -90,7 +90,7 @@ def inspect_set(root, task_set):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path("results/first_pass_controlled"))
+    parser.add_argument("--root", type=Path, default=Path("results/controlled"))
     parser.add_argument("--task-set", choices=("all", *SETS), default="all")
     parser.add_argument("--output", type=Path, help="Markdown checklist; defaults to ROOT/feedback-readiness.md for all or ROOT/TASK_SET/feedback-readiness.md for one set")
     args = parser.parse_args()
