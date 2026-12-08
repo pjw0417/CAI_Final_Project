@@ -1,110 +1,35 @@
 # MINT Feedback Experiments
 
-## Goal and design
+This project tests whether `openai/gpt-oss-20b` benefits from revising an answer under a fixed **8,192 generated-token ceiling**. The ceiling is shared between the initial answer and one revision; actual token use can be lower. We evaluate seven [MINT task sets](https://github.com/xingyaoww/mint-bench): MATH, GSM8K, TheoremQA, MMLU, HotpotQA, HumanEval, and MBPP.
 
-Test whether `openai/gpt-oss-20b` benefits from revising an answer after feedback under the same **8,192 generated-token allowance**. The allowance is a ceiling; actual token use can be lower. Paired conditions keep task IDs, model, temperature, and initial prompts fixed; revision instructions differ by feedback condition. MINT supplies tasks and references, and our runner applies its task scoring rules to extracted final answers.
+## Experiment workflow
 
-## Experiment sequence
+1. **Pilot:** Run MATH tasks with different per-call token limits and an optional generic review. The pilot is exploratory, not a fixed-budget comparison.
+2. **First controlled run:** Save initial answers for 75/25, 50/50, and 25/75 initial/revision token splits. Also run a generic review of the saved 50/50 answer and a single answer with the full allowance.
+3. **Feedback preparation:** GPT-6 Sol Light drafts reference-guided, response-specific cues using the [feedback prompt](prompt.md). Human reviewers check the task, reference, response, and scoring evidence before approving each cue. Correct answers receive a neutral cue; error cues identify a problem without giving away the answer or hidden code tests.
+4. **Second controlled run:** Resume saved records and run informative revisions only when approved feedback matches the task ID and SHA-256 hash of the exact initial response. Calls with no final response text cannot be revised; unresolved feedback remains pending.
 
-| Stage | Comparison | Question |
-| --- | --- | --- |
-| Pilot | Initial answer and optional generic review | How many tokens does the model use, and when does a review help or hurt? Pilot scores are provisional. |
-| 1 | Informative feedback at 75/25, 50/50, and 25/75 initial/revision token splits | Which split gives the best final accuracy? |
-| 2 | Informative feedback versus generic review, using the **same saved 50/50 initial answer** | Does an external error cue help beyond self-review? |
-| 3 | Three-split informative mean versus one full-budget answer on common completed tasks; 50/50 comparison retained in per-set reports | Does revision outperform a single answer? |
+The tested model receives its initial answer and approved cue, not the benchmark reference. Temperature is zero in the controlled runs. `mint_scoring.py` applies the project's MINT-based scoring to extracted final answers, including benchmark tests for code.
 
-The pilot is descriptive. Controlled comparisons use paired task IDs and report the number of completed pairs. An unresolved feedback row is excluded from an informative comparison when its revision is missing; the baseline result remains available. Report exclusions because reviewed cases may differ in difficulty from pending cases.
+## Research questions and findings
 
-## Measures
+- **RQ1 / H1 — Does one initial/revision token split consistently perform best?** H1 was not supported: no split consistently won on matched completed tasks. Of 452 assigned tasks per split, 396 reached informative revision at 75/25, 388 at 50/50, and 360 at 25/75. Giving the initial answer only 25% of the ceiling more often left no final text to revise.
+- **RQ2 / H2 — Does informative feedback beat generic self-review?** H2 was partially supported: informative feedback improved MBPP accuracy by 20.5 percentage points on 78 matched 50/50 tasks (95% paired bootstrap interval: +10.3 to +30.8); MATH, GSM8K, TheoremQA, MMLU, HotpotQA, and HumanEval showed no similarly clear gain. Specific cues may help locate unmet behavior in MBPP code. The model may already be familiar with widely used MATH and GSM8K problems, and their high accuracy leaves less room to improve. For TheoremQA's concept questions and HotpotQA's fact-linking questions, it may be hard to give a useful cue without revealing the answer. These possibilities do not explain every result and were not tested directly.
+- **RQ3 / H3 — Does informative revision beat one full-budget answer?** H3 was partially supported: the mean across three informative splits exceeded a single answer on matched MBPP tasks by 22.8 points and MMLU tasks by 11.4 points. MATH, GSM8K, TheoremQA, HotpotQA, and HumanEval showed no clear advantage. A specific cue may help the model repair code that misses a required MBPP behavior; MBPP also had more room to improve than HumanEval, whose single-answer success was already 91.1%. On multiple-choice MMLU questions, an error cue may prompt the model to reconsider a small set of alternatives, although we did not test whether it did so. The three-split mean averages separate outcomes, not a combined answer.
 
-- Initial and final accuracy, plus incorrect-to-correct repairs and correct-to-incorrect regressions.
-- Actual prompt and generated tokens, limit hits, runtime, and responses with no scorable final text.
-- Paired accuracy differences with 95% bootstrap confidence intervals in each task-set report.
-- Cases where the answer changed, feedback did not help, or scoring and the reference need inspection.
+These interpretations are hypotheses about the observed patterns, not established mechanisms.
 
-## Implementation and results
+## Limitations and future work
 
-`run_controlled.sbatch` runs MATH, GSM8K, TheoremQA, MMLU, HotpotQA, HumanEval, and MBPP. Set `TASK_SET` to one of `math`, `gsm8k`, `theoremqa`, `mmlu`, `hotpotqa`, `humaneval`, `mbpp`, or `all`. `TASK_COUNT=0` uses the full selected set. Results, feedback, audit files, and per-set reports live in `results/controlled/TASK_SET/`. The same batch script resumes saved calls on the second pass and adds informative revisions only where matching feedback is approved. It also saves generic 50/50 reviews and full-budget single answers.
+Results come from one run per condition, one model, one 8,192-token ceiling, and one revision round. Matched comparisons exclude missing revisions, which may select easier tasks; all-task summaries count them as unsuccessful. Only 15 of 43 HotpotQA tasks entered the three-split comparison, and four MBPP responses lacked approved feedback. Answer extraction, ambiguous references, benchmark scoring, and multiple comparisons also limit conclusions about small differences.
 
-The controlled batch script requests **one H100 GPU** with vLLM tensor parallel size 1, matching the saved first-pass hardware. The pilot script requests two H200 GPUs; it defaults to 100 MATH tasks and 6,144 tokens per call, writes under `results/pilot/`, and is not a fixed-budget comparison.
+Future experiments should vary token ceilings, models, and feedback rules; repeat runs; and test several feedback rounds and longer interactions. Creative and cooperative real-world tasks would also show whether revision helps when quality cannot be reduced to a correct/incorrect benchmark score.
 
-`mint_scoring.py` follows MINT task success rules: numeric tolerance or text matching for general reasoning, option matching for MMLU, answer-type rules for TheoremQA, and benchmark tests for code. The chat-answer extractor, safe arithmetic parsing for TheoremQA, and fenced-code extraction are project adapters. Code tests run in a timed child process on a trusted compute node. Inspect score-sensitive answers before final claims.
+## Files and reproduction
 
-Use `python3 analyze.py task math` or `python3 analyze.py all` to regenerate controlled Markdown reports and SVG charts. The [combined report](results/controlled/all-report.md) includes paired comparisons, pooled outcome counts, and resource use by task set. Pooled counts are descriptive because task types differ. The original Experiment 3 plan specified 50/50 versus single answer, which remains in each task-set report. [commands.md](commands.md) has the PACE setup, copy, submission, review, and reporting commands. The original [proposal](docs/proposal.pdf) and [milestone](docs/milestone.pdf) are in `docs/`.
+- [Combined results](results/controlled/all-report.md): per-set accuracy, paired differences and confidence intervals, repairs and regressions, resource use, and graphs. Each `results/controlled/TASK_SET/` folder has a task-set report and saved JSONL records.
+- [Commands](commands.md): PACE setup, submissions, feedback review, second pass, and report generation.
+- [Feedback-drafting prompt](prompt.md): instructions used for GPT-6 Sol Light drafts. `feedback.jsonl` and `feedback-review-audit.jsonl` store cues and human review decisions; [feedback readiness](results/controlled/feedback-readiness.md) records unresolved cases.
+- `run_pilot.sbatch`, `pilot_math.py`: exploratory MATH pilot. `run_controlled.sbatch`, `controlled_experiments.py`: resumable controlled runs. `check_feedback_review.py`: feedback consistency checks. `analyze.py`, `report_charts.py`: reports and charts.
 
-### First-pass feedback findings
-
-| Set | Main issue to check when writing feedback |
-| --- | --- |
-| MATH | Truncated solutions and final answers expressed with units, equations, or LaTeX. |
-| GSM8K | Quantity and timing assumptions; some questions admit more than one reading. |
-| TheoremQA | Mixed answer types and references that may use an approximation or omit a needed input. |
-| MMLU | Answers given as option text or numbers, plus questionable references. |
-| HotpotQA | Missing final text, aliases and paraphrases, and wrong entity links. |
-| HumanEval | Occasional incomplete code or unmet public function behavior. |
-| MBPP | Incomplete programs, interface mismatches, and several underspecified or inconsistent references. |
-
-The feedback is **reference-guided external feedback**. The tested model receives its saved answer and a cue, not the benchmark reference or hidden coding tests. Cues identify a verified error without giving the answer; verified correct responses use the standard neutral cue. Review `feedback.jsonl` together with `feedback-review-audit.jsonl`, matching both `task_id` and `initial_sha256`. Leave an uncertain case `reviewed: false`; the runner skips its informative revision. Four MBPP responses currently remain pending because their prompts or references do not support a defensible correction. Check the [readiness report](results/controlled/feedback-readiness.md) for the latest counts.
-
-For team review, assign one task set per reviewer:
-
-1. Read each pending response, its task and reference, and the audit evidence. Update the cue and classification only when the judgment is defensible.
-2. Check existing specific cues for accuracy and answer leakage; spot-check neutral cues on scoring-sensitive tasks.
-3. Run `python3 check_feedback_review.py --task-set TASK_SET`, then `python3 check_feedback_review.py` for the combined report. Exit status 1 means issues remain. A passing file check does not replace human judgment.
-
-A full-coverage second pass requires all reviewable rows approved. A partial run is usable for a **clearly labeled paired-subset analysis** with the skipped cases reported. Calls without final response text cannot receive revision feedback.
-
-### Reusable prompt for reference-guided informative feedback by GPT-6 Sol Light
-
-
-```text
-Review all seven MINT task sets under results/controlled/ and replace the
-unreviewed feedback drafts with reference-guided, response-specific drafts.
-Work through every unique (task_id, SHA-256 of exact initial content) in
-75_25.jsonl, 50_50.jsonl, and 25_75.jsonl. Do not sample, infer from a
-score alone, or reuse one cue across different responses without checking it.
-Do not edit any experiment JSONL file.
-
-For each response, read the full problem, reference, final response, and
-available reasoning. Independently classify it as correct, incorrect with a
-located error, incorrect with no located error, unscorable, or reference/
-evaluator issue. Check answer equivalence before labeling an error:
-- Math/GSM8K: fractions, units, percentages, symbolic expressions, and
-  rounding. Recalculate when the reference appears inconsistent.
-- MMLU: map an answer value or explanation to the option text; do not require
-  only a letter.
-- HotpotQA: recognize paraphrases, aliases, yes/no sentences, and entity
-  names; exact string mismatch alone is not an error.
-- TheoremQA: inspect answer types and independently verify suspect numeric
-  references.
-- HumanEval/MBPP: inspect code and test failures. Describe the unmet behavior
-  in the public task specification without revealing test inputs or outputs.
-
-Feedback rules:
-1. For a response independently judged incorrect with a located error, write
-   one short, actionable cue pointing to the particular assumption, step,
-   entity link, operation, or behavior that needs rechecking. Do not state the
-   correct answer, an equivalent value, an option letter, a full solution, or
-   hidden test details. A generic instruction to review is not informative.
-2. For a response independently judged correct, use exactly:
-   "No specific error was identified. Verify your reasoning and final answer."
-3. If the answer is wrong but the error cannot be located, or if scoring or
-   the reference is uncertain, mark it pending human adjudication. Do not
-   disguise it as a study-ready neutral or invent an error.
-4. Skip calls with no final response text. Apply the same rules to every split
-   without mentioning split, token limit, saved grade, or reference in feedback.
-
-Write one row per unique response to each task set's feedback.jsonl with
-task_id, initial_sha256, reviewed=false, and feedback. Put classification,
-brief evidence, and any concern in a separate per-set audit file. Pending
-rows may have a placeholder cue but must remain reviewed=false. Never set
-reviewed=true automatically or overwrite already human-reviewed rows.
-
-Validate every hash against exact saved content, detect duplicate keys, and
-check each cue for answer leakage. Report per set: total unique responses,
-no-final-text calls, correct, specific-error cues, incorrect but unresolved,
-unscorable, reference/evaluator concerns, and neutral cues. List every
-questionable reference and every case still requiring a human decision.
-Do not claim the informative condition is ready while wrong answers remain
-without defensible specific cues or unresolved cases are marked reviewed.
-```
+Run `python3 analyze.py all` to regenerate the combined report, or `python3 analyze.py task math` for one task set. The original [proposal](docs/proposal.pdf) and [milestone](docs/milestone.pdf) are in `docs/`.
