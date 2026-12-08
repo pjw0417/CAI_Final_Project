@@ -95,4 +95,4 @@ The pilot and controlled batch scripts request one NVIDIA H100 GPU each and serv
 - **Sree Medha Gadde:** Contribution details to be added.
 - **Kasey Lowe:** Contribution details to be added.
 
-**AI tools.** GPT-6 Sol Light drafted feedback using [prompt.md](prompt.md), and humans checked the cues before the second run. Codex (GPT-6 Sol Light) also helped develop the experimental design and refine the presentation of results, including the charts. The authors reviewed its suggestions and made the final decisions about the methods, analysis, and figures.
+**AI tools.** We used GPT-6 Sol Light to draft feedback using [prompt.md](prompt.md), and humans checked the cues before the second run. Codex (GPT-6 Sol Light) also helped develop the experimental design and refine the presentation of results, including the charts. The authors reviewed its suggestions and made the final decisions about the methods, analysis, and figures.
