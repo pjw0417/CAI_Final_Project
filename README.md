@@ -91,7 +91,7 @@ The pilot and controlled batch scripts request one NVIDIA H100 GPU each and serv
 ### Appendix: team contributions and AI tools
 
 - **Jungwoo Park:** Experiment design, pilot study, first controlled run, feedback preparation and human review, second controlled run, and graphs and charts.
-- **Harinishree Sathu:** Ideation; Feedback Review; Data Analysis; Initial Draft (Introduction & Future Work); Revision
+- **Harinishree Sathu:** Feedback Review (math, gsm8k, and theoremQA); Data Analysis (Figure for confidence intervals)
 - **Sree Medha Gadde:** Contribution details to be added.
 - **Kasey Lowe:** Contribution details to be added.
 
