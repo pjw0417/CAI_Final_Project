@@ -2,7 +2,7 @@
 
 Use the same model, task IDs, temperature, and total token allowance on both passes. Defaults are `openai/gpt-oss-20b`, all tasks in the selected set, temperature 0, and 8,192 generated tokens. The working result location is `results/controlled/TASK_SET/`.
 
-The controlled batch script requests one H100 GPU with vLLM tensor parallel size 1, matching the saved first-pass hardware.
+Both batch scripts request one H100 GPU with vLLM tensor parallel size 1.
 
 ## 1. Check the shared environment and model cache
 
