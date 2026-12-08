@@ -13,11 +13,24 @@ The tested model receives its initial answer and approved cue, not the benchmark
 
 ## Research questions and findings
 
-- **RQ1 / H1 — Does one initial/revision token split consistently perform best?** H1 was not supported: no split consistently won on matched completed tasks. Of 452 assigned tasks per split, 396 reached informative revision at 75/25, 388 at 50/50, and 360 at 25/75. Giving the initial answer only 25% of the ceiling more often left no final text to revise.
-- **RQ2 / H2 — Does informative feedback beat generic self-review?** H2 was partially supported: informative feedback improved MBPP accuracy by 20.5 percentage points on 78 matched 50/50 tasks (95% paired bootstrap interval: +10.3 to +30.8); MATH, GSM8K, TheoremQA, MMLU, HotpotQA, and HumanEval showed no similarly clear gain. Specific cues may help locate unmet behavior in MBPP code. The model may already be familiar with widely used MATH and GSM8K problems, and their high accuracy leaves less room to improve. For TheoremQA's concept questions and HotpotQA's fact-linking questions, it may be hard to give a useful cue without revealing the answer. These possibilities do not explain every result and were not tested directly.
-- **RQ3 / H3 — Does informative revision beat one full-budget answer?** H3 was partially supported: the mean across three informative splits exceeded a single answer on matched MBPP tasks by 22.8 points and MMLU tasks by 11.4 points. MATH, GSM8K, TheoremQA, HotpotQA, and HumanEval showed no clear advantage. A specific cue may help the model repair code that misses a required MBPP behavior; MBPP also had more room to improve than HumanEval, whose single-answer success was already 91.1%. On multiple-choice MMLU questions, an error cue may prompt the model to reconsider a small set of alternatives, although we did not test whether it did so. The three-split mean averages separate outcomes, not a combined answer.
+### RQ1: Does one initial/revision token split consistently perform best?
 
-These interpretations are hypotheses about the observed patterns, not established mechanisms.
+- **H1: Not supported.** No split consistently won on matched completed tasks.
+- **Coverage:** Of 452 assigned tasks per split, 396 reached informative revision at 75/25, 388 at 50/50, and 360 at 25/75.
+- **Interpretation:** Giving the initial answer only 25% of the ceiling more often left no final text to revise.
+
+### RQ2: Does informative feedback beat generic self-review?
+
+- **H2: Partially supported.** Informative feedback improved MBPP accuracy by 20.5 percentage points on 78 matched 50/50 tasks (95% paired bootstrap interval: +10.3 to +30.8). MATH, GSM8K, TheoremQA, MMLU, HotpotQA, and HumanEval showed no similarly clear gain.
+- **Possible explanations:** Specific cues may help locate unmet behavior in MBPP code. The model may already be familiar with widely used MATH and GSM8K problems, and their high accuracy leaves less room to improve. For TheoremQA's concept questions and HotpotQA's fact-linking questions, giving a useful cue without revealing the answer may be difficult.
+
+### RQ3: Does informative revision beat one full-budget answer?
+
+- **H3: Partially supported.** The mean across three informative splits exceeded a single answer on matched MBPP tasks by 22.8 points and MMLU tasks by 11.4 points. MATH, GSM8K, TheoremQA, HotpotQA, and HumanEval showed no clear advantage.
+- **Possible explanations:** A specific cue may help repair MBPP code that misses required behavior; MBPP also had more room to improve than HumanEval, whose single-answer success was already 91.1%. On multiple-choice MMLU questions, an error cue may prompt reconsideration of a small set of alternatives.
+- **Comparison:** The three-split mean averages separate outcomes; it is not a combined answer.
+
+The possible explanations were not tested directly.
 
 ## Limitations and future work
 
