@@ -91,8 +91,8 @@ The pilot and controlled batch scripts request one NVIDIA H100 GPU each and serv
 ### Appendix: team contributions and AI tools
 
 - **Jungwoo Park:** Experiment design, pilot study, first controlled run, feedback preparation and human review, second controlled run, and graphs and charts.
-- **Harinishree Sathu:** Ideation; Feedback Review; Data Analysis; Initial Draft (Introduction & Future Work); Revision
-- **Sree Medha Gadde:** Feed-back and revision for MMLU and HotpotQA as well as second-pass; Figures
+- **Harinishree Sathu:** Feedback Review (math, gsm8k, and theoremQA); Data Analysis (Figure for confidence intervals)
+- **Sree Medha Gadde:** Feedback and revision for MMLU and HotpotQA as well as second-pass; Figures
 - **Kasey Lowe:** Feedback preparation and human review for HumanEval and MBPP
 
 **AI tools.** We used GPT-6 Sol Light to draft feedback using [prompt.md](prompt.md), and humans checked the cues before the second run. Codex (GPT-6 Sol Light) and Claude Code also helped develop the experimental design and refine the presentation of results, including the charts. The authors reviewed its suggestions and made the final decisions about the methods, analysis, and figures.
